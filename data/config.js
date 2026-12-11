@@ -59,8 +59,7 @@ const hub = {
     ["Ibara Succubus Inferno", "ibara-succubus-173608824"],
     ["Star And Stripe Bunny", "star-and-stripe-159695701"],
   ],
-  api: "",
+  api: "https://aweeoppoe-community.project-aweeoppoe-07873.workers.dev",
   discordPresence: "722582347450417265",
   spotify: "",
 };
-
