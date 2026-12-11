@@ -313,7 +313,7 @@ function settings() {
       check("sound", t("Sonido al pulsar", "Click sounds")) +
       check("video", t("Vídeo de fondo", "Background video")) +
       check("save", t("Ahorrar datos", "Save data")) +
-      `<p class="dim">${t("El ahorro de datos y el movimiento reducido del sistema desactivan el vídeo y las partículas.", "Data saver and system reduced motion disable video and particles.")}</p><br>` +
+      `<p class="dim">${t("El ahorro de datos y el movimiento reducido del sistema desactivan el inicio automático del vídeo y las partículas.", "Data saver and system reduced motion disable video autoplay and particles.")}</p><br>` +
       btn(
         "reset",
         "rotate-ccw",
@@ -453,6 +453,11 @@ function page() {
     (b, i) =>
       (b.onclick = () => {
         tab = i;
+        history.replaceState(
+          null,
+          "",
+          location.pathname + location.search + (i === 1 ? "#mods" : ""),
+        );
         page();
         $("tabs").children[i].focus({ preventScroll: true });
       }),
@@ -533,6 +538,7 @@ document.addEventListener("click", (e) => {
   o.stop(c.currentTime + 0.08);
 });
 window.addEventListener("DOMContentLoaded", () => {
+  if (location.hash === "#mods") tab = 1;
   if (opt.random && !opt.favorites.length) opt.scene = nextScene();
   else if (opt.random)
     opt.scene = opt.favorites[Math.floor(Math.random() * opt.favorites.length)];

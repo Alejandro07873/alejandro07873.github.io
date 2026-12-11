@@ -27,7 +27,7 @@ const ptBR = {
   "Leave a comment": "Deixe um comentário",
   Offline: "Desconectado",
   Blur: "Desfoque",
-  "Data saver and system reduced motion disable video and particles.":
+  "Data saver and system reduced motion disable video autoplay and particles.":
     "A economia de dados e o movimento reduzido desativam a reprodução automática e as partículas.",
   Delete: "Excluir",
   Online: "Disponível",

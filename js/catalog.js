@@ -27,6 +27,7 @@ const records = hub.mods.map(([name, path], i) => ({
   name,
   path,
   i,
+  game: "My Hero Ultra Rumble",
   ...catalog[path.split("-").pop()],
 }));
 const description = (m) =>
@@ -35,8 +36,8 @@ function modDetail(m) {
   const l = localize;
   openPanel(
     m.name,
-    `<div class="stack"><img class="heroMod" id="heroMod" src="${m.gallery[0]}" alt=""><div class="modThumbs"></div><p>${description(m)}</p><dl class="specs">${[
-      [l("Juego", "Game", "Jogo"), "My Hero Ultra Rumble"],
+    `<div class="stack"><img class="heroMod" id="heroMod" src="${m.gallery[0]}" alt=""><div class="modThumbs"></div>${m.access === "premium" ? "<small>" + l("Vista previa pública de Patreon. La galería completa está en la publicación.", "Public Patreon preview. The full gallery is on the original post.", "Prévia pública do Patreon. A galeria completa está na publicação.") + "</small>" : ""}<p>${description(m)}</p><dl class="specs">${[
+      [l("Juego", "Game", "Jogo"), m.game],
       [l("Personaje", "Character", "Personagem"), m.character],
       [l("Estilo", "Style", "Estilo"), m.style],
       [l("Acceso", "Access", "Acesso"), accessLabel(m.access)],
@@ -90,7 +91,7 @@ function renderCatalog() {
   const all = [["", l("Todos", "All", "Todos")]],
     opts = (values) => [...new Set(values)].sort().map((x) => [x, x]);
   $("content").innerHTML =
-    `<div class="row"><input class="field" type="search" id="search" aria-label="${t("Buscar mods", "Search mods")}" placeholder="${t("Buscar mods", "Search mods")}">${btn("favorites", "heart", t("Favoritos", "Favorites"))}</div><details class="filters"><summary>${l("Filtros y orden", "Filters and sort", "Filtros e ordem")}</summary><div>${picker("character", l("Personaje", "Character", "Personagem"), all.concat(opts(records.map((m) => m.character))))}${picker("access", l("Acceso", "Access", "Acesso"), all.concat(["free", "premium", "patreon"].map((k) => [k, accessLabel(k)])))}${picker("style", l("Estilo", "Style", "Estilo"), all.concat(opts(records.map((m) => m.style))))}${picker("game", l("Juego", "Game", "Jogo"), all.concat([["MHUR", "My Hero Ultra Rumble"]]))}${picker("month", l("Mes de publicación", "Publication month", "Mês de publicação"), all.concat(opts(records.map((m) => m.published.slice(0, 7)))))}${picker(
+    `<div class="row"><input class="field" type="search" id="search" aria-label="${t("Buscar mods", "Search mods")}" placeholder="${t("Buscar mods", "Search mods")}">${btn("favorites", "heart", t("Favoritos", "Favorites"))}</div><details class="filters"><summary>${l("Filtros y orden", "Filters and sort", "Filtros e ordem")}</summary><div>${picker("character", l("Personaje", "Character", "Personagem"), all.concat(opts(records.map((m) => m.character))))}${picker("access", l("Acceso", "Access", "Acesso"), all.concat(["free", "premium", "patreon"].map((k) => [k, accessLabel(k)])))}${picker("style", l("Estilo", "Style", "Estilo"), all.concat(opts(records.map((m) => m.style))))}${picker("game", l("Juego", "Game", "Jogo"), all.concat(opts(records.map((m) => m.game))))}${picker("month", l("Mes de publicación", "Publication month", "Mês de publicação"), all.concat(opts(records.map((m) => m.published.slice(0, 7)))))}${picker(
       "order",
       l("Orden", "Sort", "Ordem"),
       [
@@ -108,6 +109,7 @@ function renderCatalog() {
         (m) =>
           (!filterFav || opt.saved.includes(m.path)) &&
           (!s.access || s.access === m.access) &&
+          (!s.game || s.game === m.game) &&
           (!s.character || s.character === m.character) &&
           (!s.style || s.style === m.style) &&
           m.published.startsWith(s.month) &&
