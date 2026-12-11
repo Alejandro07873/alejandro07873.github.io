@@ -974,17 +974,24 @@ aside {
   animation-delay: 160ms;
 }
 
+/* First published palette, commit 2bea5f8. */
 :root[data-theme="Classic"] {
-  --accent: #d4d4d8;
+  --accent: #38bdf8;
   --glass: rgba(24,24,27,.5);
-  --line: rgba(255,255,255,.14);
-  --dim: #d4d4d8;
+  --line: rgba(255,255,255,.1);
+  --dim: #a1a1aa;
 }
-[data-theme="Classic"] body, [data-theme="Classic"] #scene {background:#09090b;color:#fafafa}
-[data-theme="Classic"] #shade {background:linear-gradient(90deg,rgba(9,9,11,.91),rgba(9,9,11,.5) 45%,rgba(9,9,11,.2)),linear-gradient(0deg,#09090b70,transparent 35%)}
-[data-theme="Classic"] #player,[data-theme="Classic"] #sceneBar .pill,[data-theme="Classic"] #sceneBar .square {background:rgba(24,24,27,.8)}
-[data-theme="Classic"] dialog,[data-theme="Classic"] #toast {background:#27272a}
+[data-theme="Classic"] body,[data-theme="Classic"] #scene {background:#000;color:#fff}
+[data-theme="Classic"] #shade {background:rgba(9,9,11,.4);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+[data-theme="Classic"] :is(#player,#sceneBar .pill,#sceneBar .square) {background:var(--glass)}
+[data-theme="Classic"] .brand {background:transparent;color:#fff}
+[data-theme="Classic"] .card {color:#fff;border-radius:16px}
+[data-theme="Classic"] .card:hover {background:rgba(24,24,27,.8);border-color:var(--accent);box-shadow:0 10px 30px rgba(56,189,248,.4)}
+[data-theme="Classic"] .identity img {border:2px solid var(--line);outline:none;box-shadow:0 5px 25px rgba(0,0,0,.5);animation:none}
+[data-theme="Classic"] dialog {background:#18181b}
+[data-theme="Classic"] #toast {background:var(--accent);color:#000}
 [data-theme="Classic"] :is(select,.field,textarea,.fav),[data-theme="Classic"] .modItem .fav {background:#27272a}
 [data-theme="Classic"] :is(.heroMod,.openMod img) {background:#18181b}
-[data-theme="Classic"] .end {color:#d4d4d8}
-@media(max-width:900px){[data-theme="Classic"] #shade {background:linear-gradient(180deg,#09090b66,#09090b99 45%,#09090bc2)}}
+[data-theme="Classic"] .end {color:#71717a}
+[data-theme="Classic"] .card:hover .end {color:var(--accent)}
+[data-theme="Classic"] #social .square {color:var(--dim)}

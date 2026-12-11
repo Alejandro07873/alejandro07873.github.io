@@ -46,6 +46,13 @@ const save = () => {
     localStorage.setItem("awee-v2", JSON.stringify(opt));
   } catch {}
 };
+if (new URLSearchParams(location.search).get("tema") === "original") {
+  opt.theme = "Classic";
+  save();
+  const url = new URL(location.href);
+  url.searchParams.delete("tema");
+  history.replaceState(null, "", url);
+}
 const t = (es, en) =>
   opt.lang === "pt" ? ptBR[en] || en : opt.lang === "es" ? es : en;
 const icon = (k) => icons[k] || "";
@@ -93,7 +100,7 @@ dialog.onclick = (e) => {
   }
 };
 const themes = {
-  Classic: "#d4d4d8",
+  Classic: "#38bdf8",
   Dynamic: "",
   Arctic: "#84d9ff",
   Cyber: "#bf96ff",
@@ -300,7 +307,7 @@ function settings() {
       select(
         "theme",
         t("Tema", "Theme"),
-        Object.fromEntries(Object.keys(themes).map((k) => [k, k === "Classic" ? localize("Gris clásico","Classic gray","Cinza clássico") : k])),
+        Object.fromEntries(Object.keys(themes).map((k) => [k, k === "Classic" ? localize("Original (V1)","Original (V1)","Original (V1)") : k])),
       ) +
       select("effect", t("Partículas", "Particles"), {
         stars: t("Estrellas", "Stars"),
