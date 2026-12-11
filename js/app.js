@@ -11,7 +11,7 @@ const defaults = {
   volume: 0.55,
   song: 0,
   motion: !reduced.matches,
-  video: true,
+  backgroundPlayback: "auto",
   save: !!navigator.connection?.saveData,
   blur: 0,
   light: 95,
@@ -38,7 +38,8 @@ let opt = { ...defaults },
 try {
   const previous = JSON.parse(localStorage.getItem("awee-v2"));
   Object.assign(opt, previous);
-  if (previous && !previous.paletteRevision && previous.theme === "Dynamic") opt.theme = "Classic";
+  if (previous && !previous.paletteRevision && previous.theme === "Dynamic")
+    opt.theme = "Classic";
   opt.paletteRevision = 1;
 } catch {}
 const save = () => {
@@ -154,51 +155,24 @@ function nextScene() {
     hub.scenes.length
   );
 }
-let explicitVideo = false;
-function syncVideoButton() {
-  const v = $("film"),
-    button = $("pauseBg");
-  if (!button) return;
-  const playing = !v.paused && !v.ended && !v.error;
-  const label = playing
-    ? t("Pausar fondo", "Pause background")
-    : t("Reproducir fondo", "Play background");
-  button.innerHTML = icon(playing ? "pause" : "play");
-  button.title = label;
-  button.ariaLabel = label;
-}
 function sceneBar() {
-  $("sceneBar").innerHTML =
-    btn(
-      "gallery",
-      "images",
-      t("Fondos", "Wallpapers"),
-      "pill",
-      hub.scenes[opt.scene],
-    ) +
-    btn(
-      "pauseBg",
-      opt.video && activeMotion() && !opt.save ? "pause" : "play",
-      t("Animar o pausar fondo", "Play or pause background"),
-    );
+  $("sceneBar").innerHTML = btn(
+    "gallery",
+    "images",
+    t("Fondos", "Wallpapers"),
+    "pill",
+    hub.scenes[opt.scene],
+  );
   $("gallery").onclick = gallery;
-  $("pauseBg").onclick = () => {
-    const v = $("film");
-    if (!v.paused && !v.error) {
-      explicitVideo = false;
-      opt.video = false;
-      save();
-      v.pause();
-      clearInterval(rotation);
-      syncVideoButton();
-      return;
-    }
-    explicitVideo = true;
-    opt.video = true;
-    scene();
-  };
-  syncVideoButton();
 }
+function startBackground() {
+  const film = $("film");
+  if (!document.hidden && film.hasAttribute("src") && film.paused)
+    film.play().catch(() => {});
+}
+// Some browsers allow playback only after the first interaction.
+document.addEventListener("pointerdown", startBackground, { passive: true });
+document.addEventListener("keydown", startBackground);
 function scene() {
   const v = $("film"),
     n = opt.scene,
@@ -214,7 +188,11 @@ function scene() {
   v.removeAttribute("src");
   v.load();
   $("still").style.backgroundImage = `url("assets/posters/${n}.webp")`;
-  if (!opt.video || (!explicitVideo && (!activeMotion() || opt.save))) return;
+  if (
+    opt.backgroundPlayback === "still" ||
+    (opt.backgroundPlayback !== "always" && (reduced.matches || opt.save))
+  )
+    return;
   if (opt.rotate)
     rotation = setInterval(() => {
       if (!document.hidden && !dialog.open) {
@@ -227,34 +205,21 @@ function scene() {
   v.onplaying = () => {
     if (token === sceneToken) {
       v.style.opacity = 1;
-      syncVideoButton();
     }
   };
   v.onerror = () => {
     v.style.opacity = 0;
-    syncVideoButton();
-    notify(
-      t(
-        "No se pudo cargar el fondo. Pulsa para reintentar.",
-        "Background unavailable. Press play to retry.",
-      ),
-    );
   };
-  v.onpause = syncVideoButton;
-  if (!document.hidden)
-    v.play().catch(() => {
-      if (token === sceneToken) syncVideoButton();
-    });
+  startBackground();
 }
 document.addEventListener("visibilitychange", () => {
   const v = $("film");
   if (document.hidden) v.pause();
-  else if (opt.video && v.hasAttribute("src")) v.play().catch(() => {});
+  else startBackground();
   for (const el of $("fx").children)
     el.style.animationPlayState = document.hidden ? "paused" : "running";
 });
 reduced.addEventListener("change", () => {
-  explicitVideo = false;
   scene();
 });
 function check(key, label) {
@@ -286,8 +251,7 @@ function preferences() {
       save();
       if (["blur", "light", "theme"].includes(k)) palette();
       else if (k === "effect") particles();
-      else if (["video", "motion", "save", "rotate"].includes(k)) {
-        explicitVideo = false;
+      else if (["backgroundPlayback", "motion", "save", "rotate"].includes(k)) {
         scene();
       } else if (["cursor", "glitch", "typing"].includes(k)) profileDecor();
       if (k === "lang") {
@@ -307,7 +271,14 @@ function settings() {
       select(
         "theme",
         t("Tema", "Theme"),
-        Object.fromEntries(Object.keys(themes).map((k) => [k, k === "Classic" ? localize("Original (V1)","Original (V1)","Original (V1)") : k])),
+        Object.fromEntries(
+          Object.keys(themes).map((k) => [
+            k,
+            k === "Classic"
+              ? localize("Original (V1)", "Original (V1)", "Original (V1)")
+              : k,
+          ]),
+        ),
       ) +
       select("effect", t("Partículas", "Particles"), {
         stars: t("Estrellas", "Stars"),
@@ -324,7 +295,15 @@ function settings() {
       check("typing", t("Animar biografía", "Animate bio")) +
       check("tilt", t("Tarjetas 3D", "3D cards")) +
       check("sound", t("Sonido al pulsar", "Click sounds")) +
-      check("video", t("Vídeo de fondo", "Background video")) +
+      select("backgroundPlayback", t("Vídeo de fondo", "Background video"), {
+        auto: localize("Automático", "Automatic", "Automático"),
+        always: localize(
+          "Reproducir siempre",
+          "Always play",
+          "Sempre reproduzir",
+        ),
+        still: localize("Imagen fija", "Still image", "Imagem estática"),
+      }) +
       check("save", t("Ahorrar datos", "Save data")) +
       `<p class="dim">${t("El ahorro de datos y el movimiento reducido del sistema desactivan el inicio automático del vídeo y las partículas.", "Data saver and system reduced motion disable video autoplay and particles.")}</p><br>` +
       btn(
