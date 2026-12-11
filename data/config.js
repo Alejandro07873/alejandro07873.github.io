@@ -60,6 +60,7 @@ const hub = {
     ["Star And Stripe Bunny", "star-and-stripe-159695701"],
   ],
   api: "",
-  discordPresence: "",
+  discordPresence: "722582347450417265",
   spotify: "",
 };
+
