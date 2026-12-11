@@ -86,7 +86,7 @@ function playlist() {
       hub.songs
         .map(
           ([name, artist, , art], i) =>
-            `<button class="card track" data-song="${i}"><img alt="" src="assets/thumbs/${art}.webp"><div><strong>${name}</strong><small>${artist}</small></div>${icon(i === opt.song ? "music" : "play")}</button>`,
+            `<button class="card track" data-song="${i}"><img alt="" src="assets/covers/${i}.webp"><div><strong>${name}</strong><small>${artist}</small></div>${icon(i === opt.song ? "music" : "play")}</button>`,
         )
         .join("") +
       "</div>",
@@ -106,7 +106,7 @@ function player() {
   audio.loop = opt.repeat;
   $("player").classList.toggle("mini", opt.mini);
   $("player").innerHTML =
-    `<div class="track"><img alt="" src="assets/thumbs/${art}.webp"><div><strong>${name}</strong><small>${artist}</small></div><canvas aria-hidden="true" id="meter" width="52" height="24"></canvas>${btn("miniPlay", key, action, "")}${btn("collapse", opt.mini ? "chevron-up" : "chevron-down", t("Expandir o minimizar", "Expand or minimize"), "")}</div><div class="progress"><span id="elapsed"></span><input id="seek" type="range" min="0" max="100" step=".1" aria-label="${t("Posición", "Position")}"><span id="duration"></span></div><div class="controls">${btn("shuffle", "shuffle", t("Aleatorio", "Shuffle"), "")}${btn("prev", "skip-back", t("Anterior", "Previous"), "skip")}${btn("play", key, action, "")}${btn("next", "skip-forward", t("Siguiente", "Next"), "skip")}${btn("repeat", "repeat", t("Repetir", "Repeat"), "")}</div><div class="sub">${btn("mute", audio.muted ? "volume-x" : "volume-2", t("Silenciar o activar", "Mute or unmute"), "")}<input aria-label="${volume}" type="range" id="volume" max="100" value="${opt.volume * 100}">${btn("list", "list-music", t("Lista de canciones", "Playlist"), "")}</div>`;
+    `<div class="track"><img alt="" src="assets/covers/${opt.song}.webp"><div><strong>${name}</strong><small>${artist}</small></div><canvas aria-hidden="true" id="meter" width="52" height="24"></canvas>${btn("miniPlay", key, action, "")}${btn("collapse", opt.mini ? "chevron-up" : "chevron-down", t("Expandir o minimizar", "Expand or minimize"), "")}</div><div class="progress"><span id="elapsed"></span><input id="seek" type="range" min="0" max="100" step=".1" aria-label="${t("Posición", "Position")}"><span id="duration"></span></div><div class="controls">${btn("shuffle", "shuffle", t("Aleatorio", "Shuffle"), "")}${btn("prev", "skip-back", t("Anterior", "Previous"), "skip")}${btn("play", key, action, "")}${btn("next", "skip-forward", t("Siguiente", "Next"), "skip")}${btn("repeat", "repeat", t("Repetir", "Repeat"), "")}</div><div class="sub">${btn("mute", audio.muted ? "volume-x" : "volume-2", t("Silenciar o activar", "Mute or unmute"), "")}<input aria-label="${volume}" type="range" id="volume" max="100" value="${opt.volume * 100}">${btn("list", "list-music", t("Lista de canciones", "Playlist"), "")}</div>`;
   $("play").onclick = $("miniPlay").onclick = () =>
     audio.paused ? playSong() : audio.pause();
   $("next").onclick = () => changeSong(1);

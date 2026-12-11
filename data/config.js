@@ -59,6 +59,30 @@ const hub = {
     ["Ibara Succubus Inferno", "ibara-succubus-173608824"],
     ["Star And Stripe Bunny", "star-and-stripe-159695701"],
   ],
+  profile: {
+    badge: "MHUR · Mod Creator",
+    status: {
+      es: "Contacto para mods por Discord",
+      en: "Mod inquiries via Discord",
+      pt: "Contato sobre mods pelo Discord",
+    },
+  },
+  releases: [
+    {
+      version: "V2.1",
+      date: "2026-12-11",
+      es: "Fichas de mods con capturas, filtros y fondos ligeros para móvil.",
+      en: "Mod galleries, catalog filters and mobile video backgrounds.",
+      pt: "Galerias de mods, filtros e vídeos leves para celular.",
+    },
+    {
+      version: "V2.0",
+      date: "2026-12-11",
+      es: "Nuevo perfil, reproductor, fondos y comunidad moderada.",
+      en: "New profile, music player, backgrounds and moderated community.",
+      pt: "Novo perfil, reprodutor, fundos e comunidade moderada.",
+    },
+  ],
   api: "https://aweeoppoe-community.project-aweeoppoe-07873.workers.dev",
   discordPresence: "722582347450417265",
   spotify: "",

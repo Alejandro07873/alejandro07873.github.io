@@ -29,6 +29,9 @@
     <link rel="stylesheet" href="css/style.css" />
     <script defer src="data/config.js"></script>
     <script defer src="js/icons.js"></script>
+    <script defer src="data/catalog.js"></script>
+    <script defer src="data/pt.js"></script>
+    <script defer src="js/catalog.js"></script>
     <script defer src="js/app.js"></script>
     <script defer src="js/player.js"></script>
     <script defer src="js/community.js"></script>
@@ -36,7 +39,7 @@
   <body>
     <div id="scene" aria-hidden="true">
       <div id="still"></div>
-      <video muted playsinline loop id="film"></video>
+      <video preload="none" muted playsinline loop id="film"></video>
     </div>
     <div id="shade"></div>
     <div id="fx" aria-hidden="true"></div>
@@ -67,10 +70,12 @@
           <div>
             <h1>Project_Aweeoppoe</h1>
             <p id="bio"></p>
+            <div id="profileBadges"></div>
+            <p id="creatorStatus"></p>
             <span id="presence"></span>
           </div>
         </div>
-        <nav id="tabs"></nav>
+        <nav id="tabs" aria-label="Secciones"></nav>
         <div id="content"></div>
         <div id="social"></div>
       </section>
@@ -80,9 +85,9 @@
       </aside>
     </main>
     <audio id="audio" preload="none"></audio>
-    <dialog>
+    <dialog aria-labelledby="dialogTitle">
       <div class="row">
-        <h2></h2>
+        <h2 id="dialogTitle"></h2>
         <button id="close"></button>
       </div>
       <div id="panel"></div>

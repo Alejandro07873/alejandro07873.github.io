@@ -818,3 +818,170 @@ aside {
 #scene {
   background: #101126;
 }
+.catalogGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.modItem {
+  position: relative;
+  overflow: hidden;
+}
+.openMod {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 0 12px;
+  gap: 4px;
+  text-align: left;
+  width: 100%;
+}
+.openMod img {
+  width: 100%;
+  aspect-ratio: 1.4;
+  object-fit: contain;
+  background: #121421;
+  border-bottom: 1px solid var(--line);
+}
+.openMod span,
+.openMod small {
+  margin: 0 12px;
+}
+.openMod span {
+  font-weight: 650;
+}
+.modItem .fav {
+  top: 8px;
+  right: 8px;
+  background: #121222ed;
+}
+.filters {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0 12px;
+}
+.filters summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.filters > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.filters label {
+  font-size: 12px;
+  color: var(--dim);
+}
+.filters select {
+  display: block;
+  width: 100%;
+}
+.heroMod {
+  width: 100%;
+  height: min(48vh, 420px);
+  object-fit: contain;
+  background: #0b0c17;
+  border-radius: 14px;
+}
+.modThumbs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.modThumbs img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+.modThumbs button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.specs {
+  margin: 0;
+}
+.specs > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  padding: 8px 0;
+}
+.specs dt {
+  color: var(--dim);
+}
+.specs dd {
+  text-align: right;
+  margin: 0;
+}
+#profileBadges {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 2px 8px;
+  color: var(--accent);
+  margin: 6px 0;
+}
+#creatorStatus {
+  font-size: 12px;
+  color: var(--dim);
+}
+.identity img {
+  animation: halo 4s ease-in-out infinite alternate;
+}
+@keyframes halo {
+  to {
+    box-shadow: 0 0 21px var(--accent);
+  }
+}
+.typing #bio {
+  animation: revealBio 1.15s steps(32) backwards;
+}
+@keyframes revealBio {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.glitch h1:hover,
+.glitch h1:focus {
+  animation: nameShift 0.35s 2;
+}
+@keyframes nameShift {
+  25% {
+    text-shadow:
+      2px 0 #f07caa,
+      -2px 0 #78d7df;
+  }
+  75% {
+    text-shadow:
+      -2px 0 #f07caa,
+      2px 0 #78d7df;
+  }
+}
+@media (pointer: fine) {
+  body.cursor,
+  body.cursor :is(a, button, summary) {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M3 1 6 8 15 10 7 13 5 21 3 14 0 12 2 9Z' fill='%23d9baff' stroke='%232b163e'/%3E%3C/svg%3E")
+        3 1,
+      pointer;
+  }
+}
+#content .card:nth-child(2) {
+  animation-delay: 40ms;
+}
+#content .card:nth-child(3) {
+  animation-delay: 80ms;
+}
+#content .card:nth-child(4) {
+  animation-delay: 120ms;
+}
+#content .card:nth-child(5) {
+  animation-delay: 160ms;
+}

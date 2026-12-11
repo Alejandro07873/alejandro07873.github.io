@@ -2,7 +2,9 @@ const $ = (id) => document.getElementById(id),
   dialog = document.querySelector("dialog");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const defaults = {
-  lang: navigator.language.startsWith("es") ? "es" : "en",
+  lang: ["es", "pt"].includes(navigator.language.slice(0, 2))
+    ? navigator.language.slice(0, 2)
+    : "en",
   theme: "Dynamic",
   scene: 3,
   volume: 0.55,
@@ -22,6 +24,9 @@ const defaults = {
   shuffle: false,
   mini: false,
   sound: false,
+  cursor: false,
+  glitch: false,
+  typing: true,
 };
 let opt = { ...defaults },
   tab = 0,
@@ -37,7 +42,8 @@ const save = () => {
     localStorage.setItem("awee-v2", JSON.stringify(opt));
   } catch {}
 };
-const t = (es, en) => (opt.lang === "es" ? es : en);
+const t = (es, en) =>
+  opt.lang === "pt" ? ptBR[en] || en : opt.lang === "es" ? es : en;
 const icon = (k) => icons[k] || "";
 const btn = (id, key, label, cls = "square", txt = "") =>
   `<button type="button" class="${cls}" id="${id}" aria-label="${label}" title="${label}">${icon(key)}${txt}</button>`;
@@ -135,6 +141,19 @@ function nextScene() {
     hub.scenes.length
   );
 }
+let explicitVideo = false;
+function syncVideoButton() {
+  const v = $("film"),
+    button = $("pauseBg");
+  if (!button) return;
+  const playing = !v.paused && !v.ended && !v.error;
+  const label = playing
+    ? t("Pausar fondo", "Pause background")
+    : t("Reproducir fondo", "Play background");
+  button.innerHTML = icon(playing ? "pause" : "play");
+  button.title = label;
+  button.ariaLabel = label;
+}
 function sceneBar() {
   $("sceneBar").innerHTML =
     btn(
@@ -151,16 +170,28 @@ function sceneBar() {
     );
   $("gallery").onclick = gallery;
   $("pauseBg").onclick = () => {
-    if (reduced.matches || opt.save || !opt.motion) return settings();
-    opt.video = !opt.video;
+    const v = $("film");
+    if (!v.paused && !v.error) {
+      explicitVideo = false;
+      opt.video = false;
+      save();
+      v.pause();
+      clearInterval(rotation);
+      syncVideoButton();
+      return;
+    }
+    explicitVideo = true;
+    opt.video = true;
     scene();
   };
+  syncVideoButton();
 }
 function scene() {
   const v = $("film"),
     n = opt.scene,
     token = ++sceneToken;
   save();
+  profileDecor();
   palette();
   particles();
   sceneBar();
@@ -170,7 +201,7 @@ function scene() {
   v.removeAttribute("src");
   v.load();
   $("still").style.backgroundImage = `url("assets/posters/${n}.webp")`;
-  if (!activeMotion() || opt.save || !opt.video) return;
+  if (!opt.video || (!explicitVideo && (!activeMotion() || opt.save))) return;
   if (opt.rotate)
     rotation = setInterval(() => {
       if (!document.hidden && !dialog.open) {
@@ -179,23 +210,40 @@ function scene() {
       }
     }, 90000);
   v.muted = true;
-  v.src = `assets/video/${n}.mp4`;
+  v.src = `assets/${matchMedia("(max-width: 900px)").matches || opt.save ? "mobile" : "video"}/${n}.mp4`;
   v.onplaying = () => {
-    if (token === sceneToken) v.style.opacity = 1;
+    if (token === sceneToken) {
+      v.style.opacity = 1;
+      syncVideoButton();
+    }
   };
   v.onerror = () => {
     v.style.opacity = 0;
+    syncVideoButton();
+    notify(
+      t(
+        "No se pudo cargar el fondo. Pulsa para reintentar.",
+        "Background unavailable. Press play to retry.",
+      ),
+    );
   };
-  if (!document.hidden) v.play().catch(() => {});
+  v.onpause = syncVideoButton;
+  if (!document.hidden)
+    v.play().catch(() => {
+      if (token === sceneToken) syncVideoButton();
+    });
 }
 document.addEventListener("visibilitychange", () => {
   const v = $("film");
   if (document.hidden) v.pause();
-  else if (v.hasAttribute("src")) v.play().catch(() => {});
+  else if (opt.video && v.hasAttribute("src")) v.play().catch(() => {});
   for (const el of $("fx").children)
     el.style.animationPlayState = document.hidden ? "paused" : "running";
 });
-reduced.addEventListener("change", scene);
+reduced.addEventListener("change", () => {
+  explicitVideo = false;
+  scene();
+});
 function check(key, label) {
   return `<label class="option">${label}<input data-opt="${key}" type="checkbox" ${opt[key] ? "checked" : ""}></label>`;
 }
@@ -225,7 +273,10 @@ function preferences() {
       save();
       if (["blur", "light", "theme"].includes(k)) palette();
       else if (k === "effect") particles();
-      else if (["video", "motion", "save", "rotate"].includes(k)) scene();
+      else if (["video", "motion", "save", "rotate"].includes(k)) {
+        explicitVideo = false;
+        scene();
+      } else if (["cursor", "glitch", "typing"].includes(k)) profileDecor();
       if (k === "lang") {
         render();
         settings();
@@ -235,7 +286,11 @@ function preferences() {
 function settings() {
   openPanel(
     t("Ajustes", "Settings"),
-    select("lang", t("Idioma", "Language"), { es: "Español", en: "English" }) +
+    select("lang", t("Idioma", "Language"), {
+      es: "Español",
+      en: "English",
+      pt: "Português",
+    }) +
       select(
         "theme",
         t("Tema", "Theme"),
@@ -251,6 +306,9 @@ function settings() {
       range("light", t("Brillo", "Brightness"), 35, 125) +
       range("blur", t("Desenfoque", "Blur"), 0, 14) +
       check("motion", t("Animaciones", "Animations")) +
+      check("cursor", t("Cursor de estrella", "Star cursor")) +
+      check("glitch", t("Glitch en el nombre", "Name glitch")) +
+      check("typing", t("Animar biografía", "Animate bio")) +
       check("tilt", t("Tarjetas 3D", "3D cards")) +
       check("sound", t("Sonido al pulsar", "Click sounds")) +
       check("video", t("Vídeo de fondo", "Background video")) +
@@ -351,47 +409,6 @@ function links() {
     .join("");
   $("email").onclick = () => copy(hub.email);
 }
-function mods() {
-  $("content").innerHTML =
-    `<div class="row"><input class="field" type="search" id="search" placeholder="${t("Buscar mods", "Search mods")}" aria-label="${t("Buscar mods", "Search mods")}">${btn("favorites", "heart", t("Favoritos", "Favorites"))}</div><div class="stack" id="results"></div>` +
-    ext(
-      hub.links.patreon,
-      t("Ver todo en Patreon", "View all on Patreon") + icon("arrow-up-right"),
-      "pill",
-    );
-  function results() {
-    $("favorites").setAttribute("aria-pressed", filterFav);
-    $("results").innerHTML =
-      hub.mods
-        .map(([name, path], i) => {
-          if (
-            (filterFav && !opt.saved.includes(path)) ||
-            !name.toLowerCase().includes($("search").value.trim().toLowerCase())
-          )
-            return "";
-          return `<div class="mod">${ext(hub.links.patreon + "/posts/" + path, `<span class="tag">MHUR</span>${name}<span class="end">${icon("arrow-up-right")}</span>`, "card")}${btn("like" + i, "heart", t("Guardar", "Save") + " " + name)}</div>`;
-        })
-        .join("") ||
-      `<p class="info">${t("No hay resultados.", "No results.")}</p>`;
-    hub.mods.forEach(([, path], i) => {
-      const b = $("like" + i);
-      if (b) {
-        b.setAttribute("aria-pressed", opt.saved.includes(path));
-        b.onclick = () => {
-          toggleFav("saved", path);
-          results();
-          $("like" + i)?.focus();
-        };
-      }
-    });
-  }
-  $("search").oninput = results;
-  $("favorites").onclick = () => {
-    filterFav = !filterFav;
-    results();
-  };
-  results();
-}
 function about() {
   $("content").innerHTML =
     `<div class="glass info"><h2>${t("¡Hola!", "Hi!")}</h2><p>${t("Soy Project_Aweeoppoe. Creo mods y skins para My Hero Ultra Rumble. En Patreon encontrarás mis diseños y los detalles de cada mod.", "I’m Project_Aweeoppoe. I create mods and skins for My Hero Ultra Rumble. Find my designs and details about each mod on Patreon.")}</p><p>${t("¿Tienes una pregunta sobre un mod? Escríbeme por Discord o por correo.", "Questions about a mod? Reach me on Discord or by email.")}</p></div>` +
@@ -407,7 +424,20 @@ function about() {
   $("news").onclick = () =>
     openPanel(
       t("Novedades", "What’s new"),
-      `<div class="stack"><strong>Hub V2</strong><p>${t("Guarda mods, elige uno de los 12 fondos y crea tu ambiente con cuatro canciones. Tus preferencias se guardan en este navegador.", "Save mods, pick one of 12 backgrounds and set the mood with four songs. Preferences are saved in this browser.")}</p>${ext(hub.links.patreon, t("Publicaciones de Patreon", "Patreon posts"), "pill")}</div>`,
+      '<div class="stack">' +
+        hub.releases
+          .map(
+            (r) =>
+              '<article class="glass info"><time>' +
+              displayDate(r.date) +
+              "</time><h3>" +
+              r.version +
+              "</h3><p>" +
+              r[opt.lang] +
+              "</p></article>",
+          )
+          .join("") +
+        "</div>",
     );
 }
 function page() {
@@ -428,9 +458,15 @@ function page() {
       }),
   );
   if (tab === 0) links();
-  else if (tab === 1) mods();
+  else if (tab === 1) renderCatalog();
   else if (tab === 2) about();
   else community();
+}
+function profileDecor() {
+  for (const key of ["cursor", "glitch", "typing"])
+    document.body.classList.toggle(key, opt[key] && activeMotion());
+  $("profileBadges").textContent = hub.profile.badge;
+  $("creatorStatus").textContent = hub.profile.status[opt.lang] || "";
 }
 function render() {
   document.documentElement.lang = opt.lang;
@@ -442,12 +478,12 @@ function render() {
     btn(
       "language",
       "globe",
-      t("English", "Español"),
+      { es: "English", en: "Português", pt: "Español" }[opt.lang],
       "pill",
       opt.lang.toUpperCase(),
     ) + btn("settings", "settings-2", t("Ajustes", "Settings"));
   $("language").onclick = () => {
-    opt.lang = t("en", "es");
+    opt.lang = { es: "en", en: "pt", pt: "es" }[opt.lang];
     save();
     render();
   };
@@ -467,6 +503,7 @@ function render() {
       t("Compartir", "Share"),
     );
   $("share").onclick = share;
+  profileDecor();
   page();
   sceneBar();
   player();

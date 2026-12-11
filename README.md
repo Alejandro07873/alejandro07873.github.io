@@ -26,3 +26,11 @@ El directorio `backend` contiene un Worker de Cloudflare y el esquema D1 para vi
 ## Procedencia
 
 Los mods enlazan a las publicaciones del creador en [Patreon](https://patreon.com/Project_Aweeoppoe). Fondos, música, avatar y destinos sociales proceden del repositorio original. La licencia de Lucide corresponde solo a sus iconos.
+
+## Catálogo y perfil V2.1
+
+Las imágenes de las seis fichas proceden de las vistas previas públicas de las publicaciones enlazadas en Patreon. Los archivos de los mods permanecen en sus publicaciones originales. Las fechas corresponden a la publicación y edición; el campo opcional `version` en data/catalog.js permite indicar una versión confirmada. Los campos profile y releases de data/config.js controlan el distintivo, el estado y las novedades.
+
+Las portadas corresponden a No Dogs Allowed (Deezer), Volume One y Come and Get Your Love (Apple Music). Para el mashup se usa la imagen incorporada a su MP3. Los metadatos de las pistas comerciales identifican a los titulares, pero el repositorio no contiene autorizaciones de redistribución. Tampoco se encontró una licencia explícita de los fondos. Conservar la documentación del titular antes de ampliar o redistribuir la biblioteca.
+
+Ejecuta `node scripts/check-links.mjs` para comprobar los recursos internos. El flujo Check hub links repite el control en GitHub.
