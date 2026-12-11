@@ -1,0 +1,9 @@
+name = "aweeoppoe-community"
+main = "worker.js"
+compatibility_date = "2025-03-01"
+[vars]
+HUB_ORIGIN = "https://alejandro07873.github.io"
+[[d1_databases]]
+binding = "DB"
+database_name = "aweeoppoe-community"
+database_id = "REPLACE_WITH_D1_ID"

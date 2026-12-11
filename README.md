@@ -1,0 +1,28 @@
+# Project_Aweeoppoe Hub V2
+
+Hub bilingüe para enlaces, mods de My Hero Ultra Rumble y contacto. La interfaz funciona en GitHub Pages. Incluye doce fondos optimizados, cuatro canciones, favoritos locales, QR y una aplicación web instalable en navegadores compatibles.
+
+## Probar
+
+Desde la raíz ejecuta `python -m http.server 8000` y abre http://localhost:8000. El audio se activa desde el reproductor. Los ajustes de movimiento del sistema y el ahorro de datos desactivan el vídeo. Los favoritos, el idioma y el volumen se guardan en el navegador. El modo sin conexión conserva la interfaz y las imágenes visitadas. La reproducción multimedia requiere conexión.
+
+## Editar
+
+- `data/config.js` reúne redes, correo, canciones, fondos y publicaciones. Cada mod tiene un nombre y el identificador público de la publicación de Patreon.
+- Cada fondo tiene una miniatura, una portada WebP y un MP4 con el mismo número en `assets/thumbs`, `assets/posters` y `assets/video`. La posición en `scenes` comienza en cero. Los colores están en `js/app.js`.
+- Las canciones usan sus archivos originales. Las ilustraciones del reproductor proceden de la galería de fondos.
+- El QR y los metadatos sociales apuntan al dominio público. Regenera `assets/qr.png` y actualiza los metadatos si cambias de dominio.
+- Para publicar la V2, integra la rama en la fuente de GitHub Pages después de revisarla. Los archivos originales siguen disponibles en el historial de Git. Antes de publicar comprueba los permisos de distribución de canciones e ilustraciones. Los iconos Lucide incluyen su licencia en assets.
+
+## Comunidad opcional
+
+El directorio `backend` contiene un Worker de Cloudflare y el esquema D1 para visitas, clics, libro de visitas y comentarios por mod con moderación. El recuento de visitas mide cargas de página. Los eventos públicos son aproximados. Configura límites de peticiones en el servicio antes de abrir los envíos al público.
+
+1. En tu cuenta de Cloudflare, crea una base D1 y un Worker. Desde `backend`, copia `wrangler.example.toml` a `wrangler.toml` y escribe el ID de D1 y el origen HTTPS exacto del hub.
+2. Aplica `npx wrangler d1 execute aweeoppoe-community --remote --file schema.sql`. Define el secreto con `npx wrangler secret put ADMIN_TOKEN` y despliega con `npx wrangler deploy`. Guarda el secreto en tu gestor de contraseñas.
+3. Escribe la URL pública del Worker en el campo `api` de `data/config.js`. Aparecerá Comunidad. El candado abre la moderación. Los visitantes ven los comentarios después de su aprobación. El token solo se introduce en ese formulario y se envía por HTTPS al Worker.
+4. Para el estado opcional de Discord, habilita voluntariamente tu presencia en Lanyard y coloca tu identificador en `discordPresence`. La actividad musical de Spotify aparece cuando se comparte mediante Discord y el servicio la devuelve. El campo `spotify` permite enlazar tu perfil público.
+
+## Procedencia
+
+Los mods enlazan a las publicaciones del creador en [Patreon](https://patreon.com/Project_Aweeoppoe). Fondos, música, avatar y destinos sociales proceden del repositorio original. La licencia de Lucide corresponde solo a sus iconos.
