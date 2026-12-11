@@ -34,7 +34,11 @@ function connect() {
             encodeURIComponent(hub.discordPresence),
         );
         const { data, success } = await r.json();
-        if (success) {
+        if (!success) {
+          $("presence").replaceChildren();
+          return;
+        }
+        if (data) {
           const s = data.discord_status;
           $("presence").textContent =
             "Discord · " +
@@ -44,9 +48,19 @@ function connect() {
               dnd: t("Ocupado", "Busy"),
               offline: t("Desconectado", "Offline"),
             }[s] || "");
-          if (data.spotify)
-            $("presence").textContent +=
-              " · ♫ " + data.spotify.song + " — " + data.spotify.artist;
+          if (data.listening_to_spotify && data.spotify) {
+            const track = data.spotify;
+            const caption = "♫ " + track.song + " — " + track.artist;
+            $("presence").append(" · ");
+            if (/^[a-zA-Z0-9]{22}$/.test(track.track_id || "")) {
+              const song = document.createElement("a");
+              song.href = "https://open.spotify.com/track/" + track.track_id;
+              song.target = "_blank";
+              song.rel = "noopener noreferrer";
+              song.textContent = caption;
+              $("presence").append(song);
+            } else $("presence").append(caption);
+          }
         }
       } catch {
         $("presence").textContent = "";
@@ -124,7 +138,10 @@ function moderate() {
     const form = e.target,
       token = form.elements[0].value;
     try {
-      const rows = await api("/admin", "GET", undefined, token);
+      const [rows, stats] = await Promise.all([
+        api("/admin", "GET", undefined, token),
+        api("/stats"),
+      ]);
       $("queue").replaceChildren();
       for (const row of rows) {
         const el = entryCard(row);
@@ -149,6 +166,20 @@ function moderate() {
       }
       if (!rows.length)
         $("queue").textContent = t("Sin comentarios.", "No comments.");
+      const totals = document.createElement("article");
+      totals.className = "glass info";
+      const heading = document.createElement("strong");
+      heading.textContent = t("Visitas y clics", "Visits and clicks");
+      totals.append(heading);
+      for (const item of stats) {
+        const line = document.createElement("p");
+        line.textContent =
+          (item.name === "visit" ? t("Visitas", "Visits") : item.name) +
+          " · " +
+          item.total;
+        totals.append(line);
+      }
+      $("queue").prepend(totals);
     } catch {
       notify(
         t(

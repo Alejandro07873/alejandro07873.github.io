@@ -16,7 +16,7 @@ Desde la raíz ejecuta `python -m http.server 8000` y abre http://localhost:8000
 
 ## Comunidad opcional
 
-El directorio `backend` contiene un Worker de Cloudflare y el esquema D1 para visitas, clics, libro de visitas y comentarios por mod con moderación. El recuento de visitas mide cargas de página. Los eventos públicos son aproximados. Configura límites de peticiones en el servicio antes de abrir los envíos al público.
+El directorio `backend` contiene un Worker de Cloudflare y el esquema D1 para visitas, clics, libro de visitas y comentarios por mod con moderación. El recuento de visitas mide cargas de página. Los eventos públicos son aproximados. La configuración incluye un límite de cuatro envíos de comentarios por minuto y dirección IP en cada ubicación de Cloudflare.
 
 1. En tu cuenta de Cloudflare, crea una base D1 y un Worker. Desde `backend`, copia `wrangler.example.toml` a `wrangler.toml` y escribe el ID de D1 y el origen HTTPS exacto del hub.
 2. Aplica `npx wrangler d1 execute aweeoppoe-community --remote --file schema.sql`. Define el secreto con `npx wrangler secret put ADMIN_TOKEN` y despliega con `npx wrangler deploy`. Guarda el secreto en tu gestor de contraseñas.

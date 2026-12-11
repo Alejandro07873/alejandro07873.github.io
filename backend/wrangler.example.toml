@@ -7,3 +7,8 @@ HUB_ORIGIN = "https://alejandro07873.github.io"
 binding = "DB"
 database_name = "aweeoppoe-community"
 database_id = "REPLACE_WITH_D1_ID"
+
+[[ratelimits]]
+name = "SUBMISSIONS"
+namespace_id = "784139"
+simple = { limit = 4, period = 60 }

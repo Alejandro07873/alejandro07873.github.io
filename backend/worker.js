@@ -61,6 +61,12 @@ export default {
           ).results,
         );
       if (path === "/entries" && req.method === "POST") {
+        if (env.SUBMISSIONS) {
+          const result = await env.SUBMISSIONS.limit({
+            key: req.headers.get("CF-Connecting-IP") || "anonymous",
+          });
+          if (!result.success) return reply({ error: "Try again later" }, 429);
+        }
         const { author, message, project = "" } = await req.json();
         if (
           typeof author !== "string" ||
