@@ -180,12 +180,6 @@ header {
   font-size: 20px;
   gap: 9px;
 }
-.logo svg {
-  width: 42px;
-  height: 42px;
-  color: var(--accent);
-}
-.logo small,
 .tag {
   font-size: 10px;
   letter-spacing: 1.6px;
@@ -713,12 +707,6 @@ body.quiet *:after {
     font-size: 17px;
     gap: 5px;
   }
-  .logo svg {
-    width: 33px;
-  }
-  .logo small {
-    display: none;
-  }
   #tools {
     gap: 7px;
   }
@@ -985,3 +973,18 @@ aside {
 #content .card:nth-child(5) {
   animation-delay: 160ms;
 }
+
+:root[data-theme="Classic"] {
+  --accent: #d4d4d8;
+  --glass: rgba(24,24,27,.5);
+  --line: rgba(255,255,255,.14);
+  --dim: #d4d4d8;
+}
+[data-theme="Classic"] body, [data-theme="Classic"] #scene {background:#09090b;color:#fafafa}
+[data-theme="Classic"] #shade {background:linear-gradient(90deg,rgba(9,9,11,.91),rgba(9,9,11,.5) 45%,rgba(9,9,11,.2)),linear-gradient(0deg,#09090b70,transparent 35%)}
+[data-theme="Classic"] #player,[data-theme="Classic"] #sceneBar .pill,[data-theme="Classic"] #sceneBar .square {background:rgba(24,24,27,.8)}
+[data-theme="Classic"] dialog,[data-theme="Classic"] #toast {background:#27272a}
+[data-theme="Classic"] :is(select,.field,textarea,.fav),[data-theme="Classic"] .modItem .fav {background:#27272a}
+[data-theme="Classic"] :is(.heroMod,.openMod img) {background:#18181b}
+[data-theme="Classic"] .end {color:#d4d4d8}
+@media(max-width:900px){[data-theme="Classic"] #shade {background:linear-gradient(180deg,#09090b66,#09090b99 45%,#09090bc2)}}

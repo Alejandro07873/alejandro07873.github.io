@@ -5,7 +5,8 @@ const defaults = {
   lang: ["es", "pt"].includes(navigator.language.slice(0, 2))
     ? navigator.language.slice(0, 2)
     : "en",
-  theme: "Dynamic",
+  theme: "Classic",
+  paletteRevision: 1,
   scene: 3,
   volume: 0.55,
   song: 0,
@@ -35,7 +36,10 @@ let opt = { ...defaults },
   sceneToken = 0,
   filterFav = false;
 try {
-  Object.assign(opt, JSON.parse(localStorage.getItem("awee-v2")));
+  const previous = JSON.parse(localStorage.getItem("awee-v2"));
+  Object.assign(opt, previous);
+  if (previous && !previous.paletteRevision && previous.theme === "Dynamic") opt.theme = "Classic";
+  opt.paletteRevision = 1;
 } catch {}
 const save = () => {
   try {
@@ -89,6 +93,7 @@ dialog.onclick = (e) => {
   }
 };
 const themes = {
+  Classic: "#d4d4d8",
   Dynamic: "",
   Arctic: "#84d9ff",
   Cyber: "#bf96ff",
@@ -115,6 +120,7 @@ const colors = [
 ];
 const activeMotion = () => opt.motion && !reduced.matches;
 function palette() {
+  document.documentElement.dataset.theme = opt.theme;
   document.documentElement.style.setProperty(
     "--accent",
     themes[opt.theme] || colors[opt.scene],
@@ -294,7 +300,7 @@ function settings() {
       select(
         "theme",
         t("Tema", "Theme"),
-        Object.fromEntries(Object.keys(themes).map((k) => [k, k])),
+        Object.fromEntries(Object.keys(themes).map((k) => [k, k === "Classic" ? localize("Gris clásico","Classic gray","Cinza clássico") : k])),
       ) +
       select("effect", t("Partículas", "Particles"), {
         stars: t("Estrellas", "Stars"),
