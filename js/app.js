@@ -58,10 +58,17 @@ const save = () => {
     localStorage.setItem("awee-v2", JSON.stringify(opt));
   } catch {}
 };
+if (new URLSearchParams(location.search).get("idioma") === "es") {
+  opt.lang = "es";
+  save();
+  const u = new URL(location.href);
+  u.searchParams.delete("idioma");
+  history.replaceState(null, "", u);
+}
 if (new URLSearchParams(location.search).get("tema") === "original") {
   const url = new URL(location.href);
   opt.theme = "Classic";
-  if (url.searchParams.get("idioma") === "es") opt.lang = "es";
+
   if (url.searchParams.get("video") === "auto") {
     opt.backgroundPlayback = "always";
     opt.blur = 0;
@@ -96,7 +103,13 @@ async function copy(value) {
     prompt(t("Copia este texto", "Copy this text"), value);
   }
 }
+dialog.addEventListener("close", () => {
+  $("panel").oninput = null;
+  for (const field of dialog.querySelectorAll('input[type="password"]'))
+    field.value = "";
+});
 function openPanel(title, body) {
+  $("panel").oninput = null;
   document.body.append($("toast"));
   $("toast").classList.remove("show");
   dialog.querySelector("h2").textContent = title;
@@ -624,6 +637,10 @@ window.addEventListener("DOMContentLoaded", () => {
   scene();
   connect();
   runUpdates();
-  if ("serviceWorker" in navigator && location.protocol !== "file:")
+  if (
+    "serviceWorker" in navigator &&
+    location.protocol !== "file:" &&
+    location.origin !== hub.api
+  )
     navigator.serviceWorker.register("./sw.js").catch(() => {});
 });

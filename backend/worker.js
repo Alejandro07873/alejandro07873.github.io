@@ -8,9 +8,36 @@ export default {
     await syncMods(env);
   },
   async fetch(req, env) {
-    const origin = req.headers.get("Origin"),
-      path = new URL(req.url).pathname;
-    if (origin !== env.HUB_ORIGIN) return new Response(null, { status: 403 });
+    const url = new URL(req.url),
+      path = url.pathname;
+    // Serve the same public interface with a first-party API. Never forward
+    // incoming cookies, credentials, query parameters or arbitrary URLs.
+    if (
+      req.method === "GET" &&
+      (/^\/(?:index\.html|manifest\.webmanifest|(?:js|data|css)\/[\w.-]+\.(?:js|css))?$/.test(
+        path,
+      ) ||
+        path.startsWith("/assets/"))
+    ) {
+      const target = env.HUB_ORIGIN + path;
+      if (path.startsWith("/assets/")) return Response.redirect(target, 302);
+      const publicFile = await fetch(target, { redirect: "manual" });
+      if (!publicFile.ok)
+        return new Response("Hub unavailable", { status: 502 });
+      const result = new Response(publicFile.body, publicFile);
+      result.headers.set("Cache-Control", "no-cache");
+      result.headers.set("X-Frame-Options", "DENY");
+      result.headers.set("X-Content-Type-Options", "nosniff");
+      return result;
+    }
+    const origin =
+      req.headers.get("Origin") ||
+      (req.method === "GET" &&
+      req.headers.get("Sec-Fetch-Site") === "same-origin"
+        ? url.origin
+        : null);
+    if (origin !== env.HUB_ORIGIN && origin !== url.origin)
+      return new Response(null, { status: 403 });
     const cors = {
       ...headers,
       "Access-Control-Allow-Origin": origin,
@@ -116,9 +143,13 @@ export default {
           req.headers.get("Authorization") !== "Bearer " + env.ADMIN_TOKEN
         )
           return reply({}, 401);
-        if (path === "/admin/appearance" && req.method === "POST") {
+        if (
+          ["/admin/appearance", "/admin/check"].includes(path) &&
+          req.method === "POST"
+        ) {
           const settings = await req.json();
           if (!validAppearance(settings)) return reply({}, 400);
+          if (path === "/admin/check") return reply({ valid: true });
           const result = await db
             .prepare(
               "INSERT INTO appearance VALUES(1,1,?) ON CONFLICT(id) DO UPDATE SET revision=revision+1,settings=excluded.settings RETURNING revision",

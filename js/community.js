@@ -1,17 +1,62 @@
+function showFailure(el, err) {
+  const l = localize,
+    c = err.status;
+  el.textContent =
+    c === 401
+      ? l("Token incorrecto.", "Invalid token.", "Token inválido.")
+      : c === 400
+        ? l(
+            "Revisa los datos enviados.",
+            "Check submitted values.",
+            "Confira os dados.",
+          )
+        : !navigator.onLine
+          ? l("Sin internet.", "Offline.", "Sem internet.")
+          : l(
+              "No se pudo conectar con la comunidad.",
+              "Could not connect to community.",
+              "Falha na conexão.",
+            ) +
+            " (" +
+            (c || l("red", "network", "rede")) +
+            ")";
+  if ((!c || c === 403 || c >= 500) && location.origin !== hub.api) {
+    const a = document.createElement("a");
+    a.href = hub.api + "/?idioma=" + opt.lang + "#comunidad";
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = l(
+      "Abrir hub directo",
+      "Open direct hub",
+      "Abrir hub direto",
+    );
+    a.className = "pill";
+    el.append(" ", a);
+  }
+}
 async function api(path, method = "GET", body, token) {
   const headers = {};
   if (body) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
-  const response = await fetch(hub.api.replace(/\/$/, "") + path, {
-    method,
-    headers,
-    signal: AbortSignal.timeout(12000),
-    body: body ? JSON.stringify(body) : undefined,
-    keepalive: path === "/event",
-  });
-  if (!response.ok)
-    throw Object.assign(Error(response.status), { status: response.status });
-  return response.json();
+  const controller = new AbortController(),
+    timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(hub.api.replace(/\/$/, "") + path, {
+      method,
+      headers,
+      signal: controller.signal,
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+      body: body ? JSON.stringify(body) : undefined,
+      keepalive: path === "/event",
+    });
+    if (!response.ok)
+      throw Object.assign(Error(response.status), { status: response.status });
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 function connect() {
   if (hub.api) {
@@ -76,7 +121,7 @@ function entryCard(entry) {
 }
 async function community() {
   $("content").innerHTML =
-    `<div class="row"><h2>${t("Libro de visitas", "Guestbook")}</h2>${btn("admin", "lock", t("Moderación", "Moderation"))}</div><form id="entry" class="stack"><input class="field" name="author" required maxlength="40" placeholder="${t("Nombre", "Name")}" aria-label="${t("Nombre", "Name")}"><select name="project" aria-label="Mod"><option value="">${t("General", "General")}</option>${records.map((m) => "<option>" + m.name + "</option>").join("")}</select><textarea required maxlength="500" name="message" aria-label="${t("Comentario", "Comment")}" placeholder="${t("Deja un comentario", "Leave a comment")}"></textarea><button class="pill">${t("Enviar para revisión", "Submit for review")}</button></form><p id="counts"></p><div id="entries" class="stack"></div>`;
+    `<div class="row"><h2>${t("Libro de visitas", "Guestbook")}</h2>${btn("admin", "lock", t("Moderación", "Moderation"))}</div><form id="entry" class="stack"><input class="field" name="author" required maxlength="40" placeholder="${t("Nombre", "Name")}" aria-label="${t("Nombre", "Name")}"><select name="project" aria-label="Mod"><option value="">${t("General", "General")}</option></select><textarea required maxlength="500" name="message" aria-label="${t("Comentario", "Comment")}" placeholder="${t("Deja un comentario", "Leave a comment")}"></textarea><button class="pill">${t("Enviar para revisión", "Submit for review")}</button></form><p id="counts"></p><div id="entries" class="stack"></div>`;
   $("admin").onclick = () => {
     moderate();
     dialog.addEventListener(
@@ -91,9 +136,42 @@ async function community() {
     form = $("entry"),
     list = $("entries"),
     counts = $("counts");
+  for (const m of records)
+    form.elements.project.add(new Option(m.name, m.name));
+  const meter = document.createElement("small"),
+    draftKey = "hub-guest-draft";
+  meter.className = "draftMeter";
+  form.elements.message.after(meter);
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (draft)
+      for (const k of ["author", "message", "project"])
+        form.elements[k].value = draft[k] || "";
+  } catch {}
+  function updateMeter() {
+    meter.textContent =
+      l(
+        "Revisión antes de publicar",
+        "Reviewed before posting",
+        "Revisão antes de publicar",
+      ) +
+      " · " +
+      form.elements.message.value.length +
+      "/500";
+  }
+  updateMeter();
+  form.oninput = () => {
+    updateMeter();
+    try {
+      sessionStorage.setItem(
+        draftKey,
+        JSON.stringify(Object.fromEntries(new FormData(form))),
+      );
+    } catch {}
+  };
   form.classList.add("glass", "guestForm");
   form.insertAdjacentHTML("beforeend", '<small role="status"></small>');
-  const status = form.querySelector("small");
+  const status = form.querySelector("small[role=status]");
   form.onsubmit = async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(form));
@@ -110,6 +188,10 @@ async function community() {
     try {
       await api("/entries", "POST", body);
       form.reset();
+      updateMeter();
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {}
       status.textContent = l(
         "Recibido. Aparecerá cuando se apruebe.",
         "Received. It will appear after approval.",
@@ -128,6 +210,7 @@ async function community() {
               "Could not confirm submission. Your draft is still here.",
               "Não foi possível confirmar o envio. Seu texto continua aqui.",
             );
+      if (e.status !== 429) showFailure(status, e);
     } finally {
       submit.disabled = false;
     }
@@ -138,24 +221,66 @@ async function community() {
       "Loading comments…",
       "Carregando comentários…",
     );
+    let failure;
     for (const path of ["/guestbook", "/entries"]) {
       try {
         const entries = await api(path);
-        list.replaceChildren(...entries.map(entryCard));
+        list.replaceChildren();
+        const bar = document.createElement("div"),
+          refresh = document.createElement("button");
+        bar.className = "bookBar";
+        refresh.className = "pill";
+        refresh.textContent = l("Actualizar", "Refresh", "Atualizar");
+        refresh.onclick = readEntries;
+        bar.append(
+          l("Comentarios", "Comments", "Comentários") + " · " + entries.length,
+          refresh,
+        );
+        list.append(bar);
+        if (entries.length) {
+          const search = document.createElement("input"),
+            cards = document.createElement("div");
+          cards.className = "stack";
+          search.type = "search";
+          search.className = "field";
+          search.placeholder = l(
+            "Buscar por nombre, mod o texto",
+            "Search by name, mod or text",
+            "Buscar nome, mod ou texto",
+          );
+          search.setAttribute("aria-label", search.placeholder);
+          search.oninput = () => {
+            const matches = entries.filter((e) =>
+              [e.author, e.project, e.message]
+                .join(" ")
+                .toLowerCase()
+                .includes(search.value.toLowerCase().trim()),
+            );
+            cards.replaceChildren(...matches.map(entryCard));
+            if (!matches.length)
+              cards.textContent = l(
+                "Sin resultados",
+                "No matches",
+                "Sem resultados",
+              );
+          };
+          list.append(search, cards);
+          search.oninput();
+        }
         if (!entries.length)
-          list.textContent = l(
-            "Sé la primera persona en dejar un comentario.",
-            "Be the first to leave a comment.",
-            "Deixe o primeiro comentário.",
+          list.append(
+            l(
+              "Sé la primera persona en dejar un comentario.",
+              "Be the first to leave a comment.",
+              "Deixe o primeiro comentário.",
+            ),
           );
         return;
-      } catch {}
+      } catch (e) {
+        failure = e;
+      }
     }
-    list.textContent = l(
-      "No se pudieron cargar los comentarios.",
-      "Could not load comments.",
-      "Não foi possível carregar os comentários.",
-    );
+    showFailure(list, failure);
     const retry = document.createElement("button");
     retry.className = "pill";
     retry.textContent = l("Reintentar", "Retry", "Tentar novamente");
@@ -182,7 +307,7 @@ function moderate() {
   $("login").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target,
-      token = form.elements[0].value;
+      token = form.elements[0].value.trim();
     try {
       const [rows, stats] = await Promise.all([
         api("/admin", "GET", undefined, token),
@@ -226,13 +351,8 @@ function moderate() {
         totals.append(line);
       }
       $("queue").prepend(totals);
-    } catch {
-      notify(
-        t(
-          "Acceso denegado o servicio inaccesible.",
-          "Access denied or service unavailable.",
-        ),
-      );
+    } catch (err) {
+      if (form.isConnected) showFailure($("queue"), err);
     }
   };
 }
