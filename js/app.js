@@ -6,7 +6,7 @@ const defaults = {
     ? navigator.language.slice(0, 2)
     : "en",
   theme: "Classic",
-  paletteRevision: 1,
+  paletteRevision: 2,
   scene: 3,
   volume: 0.55,
   song: 0,
@@ -38,9 +38,12 @@ let opt = { ...defaults },
 try {
   const previous = JSON.parse(localStorage.getItem("awee-v2"));
   Object.assign(opt, previous);
-  if (previous && !previous.paletteRevision && previous.theme === "Dynamic")
-    opt.theme = "Classic";
-  opt.paletteRevision = 1;
+  // Older profiles can still carry the pink palette or the old dynamic default.
+  if ((previous?.paletteRevision ?? 0) < defaults.paletteRevision &&
+      ["Dynamic","Sakura"].includes(previous?.theme)) {
+    opt.theme = defaults.theme;
+  }
+  opt.paletteRevision = defaults.paletteRevision;
 } catch {}
 const save = () => {
   try {
@@ -48,9 +51,17 @@ const save = () => {
   } catch {}
 };
 if (new URLSearchParams(location.search).get("tema") === "original") {
-  opt.theme = "Classic";
-  save();
   const url = new URL(location.href);
+  opt.theme = "Classic";
+  if (url.searchParams.get("idioma") === "es") opt.lang = "es";
+  if (url.searchParams.get("video") === "auto") {
+    opt.backgroundPlayback = "always";
+    opt.blur = 0;
+    opt.light = defaults.light;
+  }
+  save();
+  url.searchParams.delete("idioma");
+  url.searchParams.delete("video");
   url.searchParams.delete("tema");
   history.replaceState(null, "", url);
 }

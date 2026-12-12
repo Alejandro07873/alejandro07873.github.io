@@ -1,4 +1,4 @@
-const cacheName = "awee-hub-v2-5";
+const cacheName = "awee-hub-v2-6";
 const shell = [
   "./",
   "./index.html",
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       const cache = await caches.open(cacheName);
       try {
-        const res = await fetch(event.request);
+        const res = await fetch(event.request, {cache: "no-cache"});
         if (res.ok) await cache.put(event.request, res.clone());
         return res;
       } catch {
