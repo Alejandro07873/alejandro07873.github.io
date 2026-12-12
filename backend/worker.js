@@ -21,7 +21,10 @@ export default {
     ) {
       const target = env.HUB_ORIGIN + path;
       if (path.startsWith("/assets/")) return Response.redirect(target, 302);
-      const publicFile = await fetch(target, { redirect: "manual" });
+      const publicFile = await fetch(target + "?hub=community-32", {
+        redirect: "manual",
+        cache: "no-store",
+      });
       if (!publicFile.ok)
         return new Response("Hub unavailable", { status: 502 });
       const result = new Response(publicFile.body, publicFile);
