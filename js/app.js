@@ -11,13 +11,14 @@ const defaults = {
   volume: 0.55,
   song: 0,
   motion: !reduced.matches,
-  backgroundPlayback: "auto",
+  backgroundPlayback: "always",
   save: !!navigator.connection?.saveData,
   blur: 0,
   light: 95,
   effect: "stars",
   tilt: true,
-  random: false,
+  random: true,
+  wallpaperRevision: 2,
   rotate: false,
   favorites: [],
   saved: [],
@@ -33,17 +34,24 @@ let opt = { ...defaults },
   tab = 0,
   rotation,
   toastTimer,
-  sceneToken = 0,
+  playbackTimer,
   filterFav = false;
 try {
   const previous = JSON.parse(localStorage.getItem("awee-v2"));
   Object.assign(opt, previous);
   // Older profiles can still carry the pink palette or the old dynamic default.
-  if ((previous?.paletteRevision ?? 0) < defaults.paletteRevision &&
-      ["Dynamic","Sakura"].includes(previous?.theme)) {
+  if (
+    (previous?.paletteRevision ?? 0) < defaults.paletteRevision &&
+    ["Dynamic", "Sakura"].includes(previous?.theme)
+  ) {
     opt.theme = defaults.theme;
   }
   opt.paletteRevision = defaults.paletteRevision;
+  if (previous && previous.wallpaperRevision !== defaults.wallpaperRevision) {
+    opt.random = true;
+    opt.backgroundPlayback = "always";
+    opt.wallpaperRevision = defaults.wallpaperRevision;
+  }
 } catch {}
 const save = () => {
   try {
@@ -178,32 +186,105 @@ function sceneBar() {
 }
 function startBackground() {
   const film = $("film");
-  if (!document.hidden && film.hasAttribute("src") && film.paused)
-    film.play().catch(() => {});
+  if (document.hidden || !film.hasAttribute("src") || !film.paused) return;
+  film.muted = true;
+  film.play().catch((error) => {
+    if (!film.isConnected || document.hidden || error.name === "AbortError")
+      return;
+    if (error.name === "NotAllowedError") {
+      film.dataset.blocked = "true";
+      notify(
+        localize(
+          "Toca la página para activar el fondo",
+          "Tap the page to start the background",
+          "Toque na página para ativar o fundo",
+        ),
+      );
+    }
+  });
 }
-// Some browsers allow playback only after the first interaction.
-document.addEventListener("pointerdown", startBackground, { passive: true });
-document.addEventListener("keydown", startBackground);
+for (const event of ["pointerdown", "click", "keydown", "pageshow", "focus"])
+  window.addEventListener(event, startBackground);
+
+function loadWallpaper(n) {
+  clearInterval(playbackTimer);
+  const old = $("film");
+  old.pause();
+  const film = document.createElement("video");
+  film.id = "film";
+  film.autoplay =
+    film.loop =
+    film.muted =
+    film.defaultMuted =
+    film.playsInline =
+      true;
+  film.preload = "auto";
+  film.poster = "assets/posters/" + n + ".webp";
+  old.replaceWith(film);
+  old.removeAttribute("src");
+  old.load();
+  if (
+    opt.backgroundPlayback === "still" ||
+    (opt.backgroundPlayback === "auto" && (reduced.matches || opt.save))
+  )
+    return;
+
+  const folder =
+    matchMedia("(max-width: 900px)").matches || opt.save ? "mobile" : "video";
+  const sources = [
+    "assets/" + folder + "/" + n + ".mp4",
+    "assets/webm/" + n + ".webm",
+  ];
+  let lastTime = -1,
+    stalled = 0;
+  function attempt() {
+    if (!film.isConnected) return;
+    if (!sources.length) {
+      clearInterval(playbackTimer);
+      film.removeAttribute("src");
+      film.load();
+      notify(
+        localize(
+          "Fallo de vídeo. Elige otro fondo.",
+          "Video failed. Choose another wallpaper.",
+          "Falha no vídeo. Escolha outro fundo.",
+        ),
+      );
+      return;
+    }
+    lastTime = -1;
+    stalled = 0;
+    film.src = sources.shift();
+    startBackground();
+  }
+  film.onerror = () => {
+    if (film.hasAttribute("src")) attempt();
+  };
+  film.onplaying = () => {
+    delete film.dataset.blocked;
+  };
+  playbackTimer = setInterval(() => {
+    if (document.hidden || film.dataset.blocked) {
+      stalled = 0;
+      return;
+    }
+    if (film.paused) startBackground();
+    stalled = lastTime === film.currentTime ? stalled + 1 : 0;
+    lastTime = film.currentTime;
+    if (stalled >= 4 && sources.length) attempt();
+  }, 2500);
+  attempt();
+}
 function scene() {
-  const v = $("film"),
-    n = opt.scene,
-    token = ++sceneToken;
+  const n = opt.scene;
   save();
   profileDecor();
   palette();
   particles();
   sceneBar();
   clearInterval(rotation);
-  v.pause();
-  v.style.opacity = 0;
-  v.removeAttribute("src");
-  v.load();
-  $("still").style.backgroundImage = `url("assets/posters/${n}.webp")`;
-  if (
-    opt.backgroundPlayback === "still" ||
-    (opt.backgroundPlayback !== "always" && (reduced.matches || opt.save))
-  )
-    return;
+  loadWallpaper(n);
+  if (!$("film").hasAttribute("src")) return;
   if (opt.rotate)
     rotation = setInterval(() => {
       if (!document.hidden && !dialog.open) {
@@ -211,17 +292,6 @@ function scene() {
         scene();
       }
     }, 90000);
-  v.muted = true;
-  v.src = `assets/${matchMedia("(max-width: 900px)").matches || opt.save ? "mobile" : "video"}/${n}.mp4`;
-  v.onplaying = () => {
-    if (token === sceneToken) {
-      v.style.opacity = 1;
-    }
-  };
-  v.onerror = () => {
-    v.style.opacity = 0;
-  };
-  startBackground();
 }
 document.addEventListener("visibilitychange", () => {
   const v = $("film");
@@ -316,7 +386,7 @@ function settings() {
         still: localize("Imagen fija", "Still image", "Imagem estática"),
       }) +
       check("save", t("Ahorrar datos", "Save data")) +
-      `<p class="dim">${t("El ahorro de datos y el movimiento reducido del sistema desactivan el inicio automático del vídeo y las partículas.", "Data saver and system reduced motion disable video autoplay and particles.")}</p><br>` +
+      `<p class="dim">${t("En modo automático, el ahorro de datos y el movimiento reducido usan una imagen fija.", "In automatic mode, data saver and reduced motion use a still image.")}</p><br>` +
       btn(
         "reset",
         "rotate-ccw",
@@ -365,7 +435,7 @@ function gallery() {
   preferences();
   function choose(i) {
     opt.scene = i;
-    opt.random = false;
+    // A gallery pick changes the current visit only.
     scene();
     dialog.close();
   }
@@ -542,9 +612,7 @@ document.addEventListener("click", (e) => {
 });
 window.addEventListener("DOMContentLoaded", () => {
   if (location.hash === "#mods") tab = 1;
-  if (opt.random && !opt.favorites.length) opt.scene = nextScene();
-  else if (opt.random)
-    opt.scene = opt.favorites[Math.floor(Math.random() * opt.favorites.length)];
+  if (opt.random) opt.scene = nextScene();
   render();
   scene();
   connect();

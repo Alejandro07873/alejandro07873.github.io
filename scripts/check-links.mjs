@@ -26,6 +26,7 @@ for (const [i] of config.scenes.entries())
         i +
         (["video", "mobile"].includes(dir) ? ".mp4" : ".webp"),
     );
+for (const [i] of config.scenes.entries()) paths.add("assets/webm/"+i+".webm");
 for (const [i, song] of config.songs.entries()) {
   paths.add("assets/music/" + song[2]);
   paths.add("assets/covers/" + i + ".webp");

@@ -1,4 +1,4 @@
-const cacheName = "awee-hub-v2-6";
+const cacheName = "awee-hub-v2-7";
 const shell = [
   "./",
   "./index.html",
@@ -37,7 +37,7 @@ self.addEventListener("fetch", (event) => {
   if (
     event.request.method !== "GET" ||
     u.origin !== location.origin ||
-    /\.(mp4|mp3)$/i.test(u.pathname)
+    /\.(mp4|mp3|webm)$/i.test(u.pathname)
   )
     return;
   event.respondWith(

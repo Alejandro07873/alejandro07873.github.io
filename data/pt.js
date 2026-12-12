@@ -27,8 +27,8 @@ const ptBR = {
   "Leave a comment": "Deixe um comentário",
   Offline: "Desconectado",
   Blur: "Desfoque",
-  "Data saver and system reduced motion disable video autoplay and particles.":
-    "A economia de dados e o movimento reduzido desativam a reprodução automática e as partículas.",
+  "In automatic mode, data saver and reduced motion use a still image.":
+    "No modo automático, a economia de dados e o movimento reduzido usam uma imagem estática.",
   Delete: "Excluir",
   Online: "Disponível",
   Links: "Links",
