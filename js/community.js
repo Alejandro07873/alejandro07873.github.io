@@ -5,10 +5,12 @@ async function api(path, method = "GET", body, token) {
   const response = await fetch(hub.api.replace(/\/$/, "") + path, {
     method,
     headers,
+    signal: AbortSignal.timeout(12000),
     body: body ? JSON.stringify(body) : undefined,
     keepalive: path === "/event",
   });
-  if (!response.ok) throw Error(response.status);
+  if (!response.ok)
+    throw Object.assign(Error(response.status), { status: response.status });
   return response.json();
 }
 function connect() {
@@ -35,34 +37,16 @@ function connect() {
         );
         const { data, success } = await r.json();
         if (!success) {
+          lastStatus = null;
           $("presence").replaceChildren();
           return;
         }
         if (data) {
-          const s = data.discord_status;
-          $("presence").textContent =
-            "Discord · " +
-            ({
-              online: t("En línea", "Online"),
-              idle: t("Ausente", "Idle"),
-              dnd: t("Ocupado", "Busy"),
-              offline: t("Desconectado", "Offline"),
-            }[s] || "");
-          if (data.listening_to_spotify && data.spotify) {
-            const track = data.spotify;
-            const caption = "♫ " + track.song + " — " + track.artist;
-            $("presence").append(" · ");
-            if (/^[a-zA-Z0-9]{22}$/.test(track.track_id || "")) {
-              const song = document.createElement("a");
-              song.href = "https://open.spotify.com/track/" + track.track_id;
-              song.target = "_blank";
-              song.rel = "noopener noreferrer";
-              song.textContent = caption;
-              $("presence").append(song);
-            } else $("presence").append(caption);
-          }
+          lastStatus = data;
+          displayPresence(data);
         }
       } catch {
+        lastStatus = null;
         $("presence").textContent = "";
       }
     };
@@ -92,41 +76,103 @@ function entryCard(entry) {
 }
 async function community() {
   $("content").innerHTML =
-    `<div class="row"><h2>${t("Libro de visitas", "Guestbook")}</h2>${btn("admin", "lock", t("Moderación", "Moderation"))}</div><form id="entry" class="stack"><input class="field" name="author" required maxlength="40" placeholder="${t("Nombre", "Name")}" aria-label="${t("Nombre", "Name")}"><select name="project" aria-label="Mod"><option value="">${t("General", "General")}</option>${hub.mods.map(([n]) => "<option>" + n + "</option>").join("")}</select><textarea required maxlength="500" name="message" aria-label="${t("Comentario", "Comment")}" placeholder="${t("Deja un comentario", "Leave a comment")}"></textarea><button class="pill">${t("Enviar para revisión", "Submit for review")}</button></form><p id="counts"></p><div id="entries" class="stack"></div>`;
-  $("admin").onclick = moderate;
-  $("entry").onsubmit = async (e) => {
+    `<div class="row"><h2>${t("Libro de visitas", "Guestbook")}</h2>${btn("admin", "lock", t("Moderación", "Moderation"))}</div><form id="entry" class="stack"><input class="field" name="author" required maxlength="40" placeholder="${t("Nombre", "Name")}" aria-label="${t("Nombre", "Name")}"><select name="project" aria-label="Mod"><option value="">${t("General", "General")}</option>${records.map((m) => "<option>" + m.name + "</option>").join("")}</select><textarea required maxlength="500" name="message" aria-label="${t("Comentario", "Comment")}" placeholder="${t("Deja un comentario", "Leave a comment")}"></textarea><button class="pill">${t("Enviar para revisión", "Submit for review")}</button></form><p id="counts"></p><div id="entries" class="stack"></div>`;
+  $("admin").onclick = () => {
+    moderate();
+    dialog.addEventListener(
+      "close",
+      () => {
+        if (list.isConnected) readEntries();
+      },
+      { once: true },
+    );
+  };
+  const l = localize,
+    form = $("entry"),
+    list = $("entries"),
+    counts = $("counts");
+  form.classList.add("glass", "guestForm");
+  form.insertAdjacentHTML("beforeend", '<small role="status"></small>');
+  const status = form.querySelector("small");
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target,
-      b = f.querySelector("button");
-    b.disabled = true;
+    const body = Object.fromEntries(new FormData(form));
+    if (!body.author.trim() || !body.message.trim()) {
+      status.textContent = l(
+        "Escribe tu nombre y comentario.",
+        "Enter your name and comment.",
+        "Digite seu nome e comentário.",
+      );
+      return;
+    }
+    const submit = form.querySelector("button");
+    submit.disabled = true;
     try {
-      await api("/entries", "POST", Object.fromEntries(new FormData(f)));
-      f.reset();
-      notify(t("Enviado para revisión", "Sent for review"));
-    } catch {
-      notify(t("Error al enviar", "Could not submit"));
+      await api("/entries", "POST", body);
+      form.reset();
+      status.textContent = l(
+        "Recibido. Aparecerá cuando se apruebe.",
+        "Received. It will appear after approval.",
+        "Recebido. Aparecerá após aprovação.",
+      );
+    } catch (e) {
+      status.textContent =
+        e.status === 429
+          ? l(
+              "Espera un minuto antes de volver a enviar.",
+              "Wait a minute before submitting again.",
+              "Aguarde um minuto antes de reenviar.",
+            )
+          : l(
+              "No se pudo confirmar el envío. Tu texto sigue aquí.",
+              "Could not confirm submission. Your draft is still here.",
+              "Não foi possível confirmar o envio. Seu texto continua aqui.",
+            );
     } finally {
-      b.disabled = false;
+      submit.disabled = false;
     }
   };
-  try {
-    const [entries, stats] = await Promise.all([
-      api("/entries"),
-      api("/stats"),
-    ]);
-    if (!$("entries")) return;
-    $("entries").replaceChildren(...entries.map(entryCard));
-    $("counts").textContent =
-      t("Visitas", "Visits") +
-      " · " +
-      (stats.find((s) => s.name === "visit")?.total || 0);
-  } catch {
-    if ($("entries"))
-      $("entries").textContent = t(
-        "Servicio temporalmente inaccesible.",
-        "Service temporarily unavailable.",
-      );
+  async function readEntries() {
+    list.textContent = l(
+      "Cargando comentarios…",
+      "Loading comments…",
+      "Carregando comentários…",
+    );
+    for (const path of ["/guestbook", "/entries"]) {
+      try {
+        const entries = await api(path);
+        list.replaceChildren(...entries.map(entryCard));
+        if (!entries.length)
+          list.textContent = l(
+            "Sé la primera persona en dejar un comentario.",
+            "Be the first to leave a comment.",
+            "Deixe o primeiro comentário.",
+          );
+        return;
+      } catch {}
+    }
+    list.textContent = l(
+      "No se pudieron cargar los comentarios.",
+      "Could not load comments.",
+      "Não foi possível carregar os comentários.",
+    );
+    const retry = document.createElement("button");
+    retry.className = "pill";
+    retry.textContent = l("Reintentar", "Retry", "Tentar novamente");
+    retry.onclick = readEntries;
+    list.append(retry);
   }
+  readEntries();
+  api("/stats")
+    .then((stats) => {
+      counts.textContent =
+        t("Visitas", "Visits") +
+        " · " +
+        (stats.find((s) => s.name === "visit")?.total || 0);
+    })
+    .catch(() => {
+      counts.hidden = true;
+    });
 }
 function moderate() {
   openPanel(
@@ -140,7 +186,7 @@ function moderate() {
     try {
       const [rows, stats] = await Promise.all([
         api("/admin", "GET", undefined, token),
-        api("/stats"),
+        api("/stats").catch(() => []),
       ]);
       $("queue").replaceChildren();
       for (const row of rows) {
@@ -189,4 +235,33 @@ function moderate() {
       );
     }
   };
+}
+let lastStatus;
+function displayPresence(data) {
+  const states = {
+    online: t("En línea", "Online"),
+    idle: t("Ausente", "Idle"),
+    dnd: localize("No molestar", "Do not disturb", "Não perturbe"),
+    offline: t("Desconectado", "Offline"),
+  };
+  const status = Object.hasOwn(states, data.discord_status)
+    ? data.discord_status
+    : "offline";
+  const badge = document.createElement("i");
+  badge.className = "discordDot " + status;
+  badge.setAttribute("aria-hidden", "true");
+  $("presence").replaceChildren(badge, "Discord · " + states[status]);
+  if (data.listening_to_spotify && data.spotify) {
+    const track = data.spotify;
+    const caption = "♫ " + track.song + " — " + track.artist;
+    $("presence").append(" · ");
+    if (/^[a-zA-Z0-9]{22}$/.test(track.track_id || "")) {
+      const song = document.createElement("a");
+      song.href = "https://open.spotify.com/track/" + track.track_id;
+      song.target = "_blank";
+      song.rel = "noopener noreferrer";
+      song.textContent = caption;
+      $("presence").append(song);
+    } else $("presence").append(caption);
+  }
 }

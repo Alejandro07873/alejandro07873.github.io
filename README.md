@@ -34,3 +34,9 @@ Las imágenes de las seis fichas proceden de las vistas previas públicas de las
 Las portadas corresponden a No Dogs Allowed (Deezer), Volume One y Come and Get Your Love (Apple Music). Para el mashup se usa la imagen incorporada a su MP3. Los metadatos de las pistas comerciales identifican a los titulares, pero el repositorio no contiene autorizaciones de redistribución. Tampoco se encontró una licencia explícita de los fondos. Conservar la documentación del titular antes de ampliar o redistribuir la biblioteca.
 
 Ejecuta `node scripts/check-links.mjs` para comprobar los recursos internos. El flujo Check hub links repite el control en GitHub.
+
+## Publicación de ajustes y sincronización
+
+Ajustes → Publicar para todos permite enviar la apariencia con el token de moderación. Cada revisión se aplica al abrir la página y en las pestañas visibles cada minuto, una vez cerrado el diálogo de ajustes. Las preferencias de audio, idioma, accesibilidad, ahorro de datos y favoritos son locales.
+
+Para una instalación nueva, aplica también backend/upgrade.sql en D1. El Worker consulta cada seis horas las últimas 30 publicaciones públicas de Patreon y conserva los registros que anuncian archivos PAK, ZIP, RAR o 7Z. Las vistas previas proceden de Patreon. Los registros existentes se actualizan por identificador. La retirada de publicaciones antiguas requiere revisión manual. Las seis fichas originales siguen disponibles localmente. El endpoint de administración POST /admin/sync permite adelantar la sincronización con el token privado.

@@ -1034,3 +1034,231 @@ aside {
 [data-theme="Classic"] #social .square {
   color: var(--dim);
 }
+.publisher {
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  background: #ffffff08;
+}
+.publisher summary,
+.catalogHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.publisher summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.publisher form {
+  margin-top: 14px;
+}
+.publisher label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.publisher select {
+  max-width: 55%;
+}
+.primary,
+.guestForm button {
+  background: var(--accent);
+  color: #101218;
+  border: none;
+  font-weight: 700;
+}
+.primary:hover,
+.guestForm button:hover {
+  color: black;
+  filter: brightness(1.1);
+}
+.guestForm {
+  padding: 18px;
+  background: #15161ad9;
+}
+.guestForm textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.guestForm small:empty {
+  display: none;
+}
+#entries {
+  overflow-wrap: anywhere;
+}
+#entries:empty {
+  display: none;
+}
+#entries,
+#counts {
+  padding: 8px 0;
+  text-shadow: 0 1px 6px #000;
+}
+#presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.discordDot {
+  position: relative;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #23a55a;
+  box-shadow: 0 0 0 2px #18191d;
+}
+.discordDot.idle {
+  background: #f0b232;
+}
+.discordDot.idle:after {
+  content: "";
+  position: absolute;
+  background: #18191d;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  top: -1px;
+  left: -1px;
+}
+.discordDot.dnd {
+  background: #f23f43;
+}
+.discordDot.dnd:after {
+  content: "";
+  position: absolute;
+  inset: 5px 2px;
+  background: #18191d;
+  border-radius: 2px;
+}
+.discordDot.offline {
+  background: #18191d;
+  border: 3px solid #98a0ad;
+}
+.browsingMods main {
+  align-items: flex-start;
+  gap: 3vw;
+  padding-left: var(--pad);
+}
+.browsingMods #profile {
+  width: min(760px, 56vw);
+}
+.browsingMods aside {
+  position: sticky;
+  top: 15vh;
+  align-self: flex-start;
+}
+.catalogHeader {
+  justify-content: space-between;
+  margin: 8px 0;
+}
+.catalogHeader h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.catalogHeader small,
+.modDate {
+  color: #d7d8df;
+}
+.browsingMods #content {
+  border: 1px solid var(--line);
+  background: #101116c9;
+  backdrop-filter: blur(20px);
+  padding: 18px;
+  border-radius: 22px;
+}
+#search {
+  flex: 1;
+}
+.catalogGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 14px;
+}
+.catalogGrid article {
+  border-radius: 16px;
+  background: linear-gradient(155deg, #30313aab, #17181df0);
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+}
+.catalogGrid article:hover,
+.catalogGrid article:focus-within {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.openMod {
+  height: 100%;
+  justify-content: flex-start;
+  gap: 7px;
+}
+.openMod img {
+  aspect-ratio: 1.2;
+  object-fit: contain;
+}
+.openMod span {
+  margin-top: 5px;
+  line-height: 1.25;
+}
+.openMod .access {
+  display: block;
+  padding: 3px 9px;
+  border-radius: 10px;
+  margin-top: auto;
+  color: #edcf92;
+  background: #f5bd4620;
+  font-size: 12px;
+  font-weight: 600;
+}
+.openMod .free {
+  color: #90e4c4;
+  background: #3de4a01c;
+}
+.openMod .patreon {
+  background: #ffffff10;
+  color: white;
+}
+@media (max-width: 900px) {
+  .browsingMods #profile {
+    width: min(100%, 600px);
+  }
+  .browsingMods aside {
+    position: static;
+  }
+  .browsingMods main {
+    padding-inline: 14px;
+  }
+  .browsingMods #content {
+    padding: 12px;
+  }
+  .catalogHeader h2 {
+    font-size: 16px;
+  }
+  .catalogHeader small {
+    font-size: 11px;
+  }
+  .catalogGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .openMod span {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .openMod small,
+  .openMod span {
+    margin-inline: 8px;
+  }
+  .catalogHeader button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  #tabs {
+    gap: clamp(8px, 3vw, 22px);
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+}

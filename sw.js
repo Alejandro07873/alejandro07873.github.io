@@ -1,4 +1,4 @@
-const cacheName = "awee-hub-v2-7";
+const cacheName = "awee-hub-v3-1";
 const shell = [
   "./",
   "./index.html",
@@ -12,7 +12,7 @@ const shell = [
   "./data/pt.js",
   "./js/app.js",
   "./js/player.js",
-  "./js/community.js",
+  "./js/community.js", "./js/publish.js",
   "./data/config.js",
   "./manifest.webmanifest",
 ];

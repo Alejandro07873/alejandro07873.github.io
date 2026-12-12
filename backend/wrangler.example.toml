@@ -12,3 +12,5 @@ database_id = "REPLACE_WITH_D1_ID"
 name = "SUBMISSIONS"
 namespace_id = "784139"
 simple = { limit = 4, period = 60 }
+[triggers]
+crons = ["17 */6 * * *"]

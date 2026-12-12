@@ -283,6 +283,7 @@ function scene() {
   particles();
   sceneBar();
   clearInterval(rotation);
+  rotation = undefined;
   loadWallpaper(n);
   if (!$("film").hasAttribute("src")) return;
   if (opt.rotate)
@@ -396,6 +397,7 @@ function settings() {
       ),
   );
   preferences();
+  addPublisher();
   $("reset").onclick = () => {
     opt = {
       ...defaults,
@@ -514,6 +516,7 @@ function about() {
     );
 }
 function page() {
+  document.body.classList.toggle("browsingMods", tab === 1);
   const names = [t("Enlaces", "Links"), "Mods", t("Sobre mí", "About me")];
   if (hub.api) names.push(t("Comunidad", "Community"));
   $("tabs").innerHTML = names
@@ -529,7 +532,9 @@ function page() {
         history.replaceState(
           null,
           "",
-          location.pathname + location.search + (i === 1 ? "#mods" : ""),
+          location.pathname +
+            location.search +
+            (i === 1 ? "#mods" : i === 3 ? "#comunidad" : ""),
         );
         page();
         $("tabs").children[i].focus({ preventScroll: true });
@@ -548,6 +553,7 @@ function profileDecor() {
 }
 function render() {
   document.documentElement.lang = opt.lang;
+  if (lastStatus) displayPresence(lastStatus);
   $("bio").textContent = t(
     "Creador de mods · My Hero Ultra Rumble",
     "Mod creator · My Hero Ultra Rumble",
@@ -612,10 +618,12 @@ document.addEventListener("click", (e) => {
 });
 window.addEventListener("DOMContentLoaded", () => {
   if (location.hash === "#mods") tab = 1;
+  if (location.hash === "#comunidad") tab = 3;
   if (opt.random) opt.scene = nextScene();
   render();
   scene();
   connect();
+  runUpdates();
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("./sw.js").catch(() => {});
 });

@@ -1,8 +1,12 @@
+import { syncMods, validAppearance } from "./sync.js";
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
 };
 export default {
+  async scheduled(event, env) {
+    await syncMods(env);
+  },
   async fetch(req, env) {
     const origin = req.headers.get("Origin"),
       path = new URL(req.url).pathname;
@@ -19,6 +23,27 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const db = env.DB;
     try {
+      if (path === "/appearance" && req.method === "GET") {
+        const row = await db
+          .prepare("SELECT revision,settings FROM appearance WHERE id=1")
+          .first();
+        return reply(
+          row
+            ? { revision: row.revision, settings: JSON.parse(row.settings) }
+            : { revision: 0 },
+        );
+      }
+      if (path === "/catalog" && req.method === "GET") {
+        const { results } = await db
+          .prepare(
+            "SELECT record,checked FROM mod_feed ORDER BY id DESC LIMIT 100",
+          )
+          .all();
+        return reply({
+          checked: Math.max(0, ...results.map((r) => r.checked)),
+          mods: results.map((r) => JSON.parse(r.record)),
+        });
+      }
       if (path === "/stats" && req.method === "GET")
         return reply(
           (
@@ -50,7 +75,7 @@ export default {
           .run();
         return reply({ ok: true });
       }
-      if (path === "/entries" && req.method === "GET")
+      if (["/entries", "/guestbook"].includes(path) && req.method === "GET")
         return reply(
           (
             await db
@@ -91,6 +116,24 @@ export default {
           req.headers.get("Authorization") !== "Bearer " + env.ADMIN_TOKEN
         )
           return reply({}, 401);
+        if (path === "/admin/appearance" && req.method === "POST") {
+          const settings = await req.json();
+          if (!validAppearance(settings)) return reply({}, 400);
+          const result = await db
+            .prepare(
+              "INSERT INTO appearance VALUES(1,1,?) ON CONFLICT(id) DO UPDATE SET revision=revision+1,settings=excluded.settings RETURNING revision",
+            )
+            .bind(JSON.stringify(settings))
+            .first();
+          return reply(result);
+        }
+        if (path === "/admin/sync" && req.method === "POST") {
+          try {
+            return reply({ count: await syncMods(env) });
+          } catch (e) {
+            return reply({ error: e.message.slice(0, 100) }, 502);
+          }
+        }
         if (req.method === "GET" && path === "/admin")
           return reply(
             (
